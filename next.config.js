@@ -10,23 +10,9 @@ const RENAMED_POSTS = {
     'railway-da-63-percent-rule-1303-pay-level-wise-table-rbe-91-2026',
 };
 
-// Older posts folded into the later, fuller post on the same news: old slug -> kept slug.
-const MERGED_POSTS = {
-  // "DA may rise to 63%" posts from before the 28 Oct 2026 announcement.
-  ...Object.fromEntries(
-    [
-      'da-60-63',
-      '7th-pay-commission-da-60-63',
-      'increase-of-dearness-allowance-is-awaited-know-how-much-it-will-be-increased',
-      'july-2026-da-hike-will-central-government-employees-get-a-3-increase-after-dussehra',
-      'da-hike-all-eyes-on-21st-october-cabinet-meeting-know-how-much-it-will-be-increased',
-      'government-to-announce-da-on-28th-october-know-the-hike',
-    ].map((slug) => [slug, 'central-government-announces-3-percent-dearness-allowance-for-central'])
-  ),
-  '2027-da-cpi-iw-67': 'da-dearness-allowance-january-2027-estimate-aicpi-iw-67-percent',
-  'for-pensioners-how-to-submit-life-certificate-online':
-    'life-certificate-jeevan-pramaan-november-2026-deadline-pensioners',
-};
+// Older posts folded into the later, fuller post on the same news: old slug ->
+// kept slug. lib/data.ts reads the same file to keep them out of public lists.
+const MERGED_POSTS = require('./lib/merged-posts.json');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

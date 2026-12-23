@@ -6,6 +6,7 @@
 // the admin panel are allowed to throw; the API routes that call them turn
 // those errors into proper HTTP error responses.
 
+import mergedPosts from './merged-posts.json';
 import { pickRelatedSlugs } from './related';
 import type { ResultSetHeader } from 'mysql2/promise';
 import { query } from './db';
@@ -124,10 +125,16 @@ export function describeDbError(err: unknown): string {
 
 // ---- Reads (used by public pages — never throw) ----------------------
 
+// Posts to show in public lists: published, and not one whose address now
+// redirects to a later post (next.config.js).
+const LISTED = `status = 'published' AND slug NOT IN (${Object.keys(mergedPosts)
+  .map((slug) => `'${slug}'`)
+  .join(', ')})`;
+
 export async function getAllCirculars(): Promise<Circular[]> {
   try {
     const rows = await query<CircularRow[]>(
-      "SELECT * FROM circulars WHERE status = 'published' ORDER BY issue_date DESC"
+      `SELECT * FROM circulars WHERE ${LISTED} ORDER BY issue_date DESC`
     );
     return rows.map(mapCircular);
   } catch (err) {
@@ -154,10 +161,10 @@ export async function getCircularsByState(state: string): Promise<Circular[]> {
     const rows =
       state === 'central'
         ? await query<CircularRow[]>(
-            "SELECT * FROM circulars WHERE status = 'published' AND FIND_IN_SET('all', states) ORDER BY issue_date DESC"
+            `SELECT * FROM circulars WHERE ${LISTED} AND FIND_IN_SET('all', states) ORDER BY issue_date DESC`
           )
         : await query<CircularRow[]>(
-            "SELECT * FROM circulars WHERE status = 'published' AND (FIND_IN_SET('all', states) OR FIND_IN_SET(?, states)) ORDER BY issue_date DESC",
+            `SELECT * FROM circulars WHERE ${LISTED} AND (FIND_IN_SET('all', states) OR FIND_IN_SET(?, states)) ORDER BY issue_date DESC`,
             [state]
           );
     return rows.map(mapCircular);
@@ -188,7 +195,7 @@ export async function getPinnedCpc8Circular(): Promise<Circular | undefined> {
     const id = Number(settings.cpc8_pinned_id);
     if (!Number.isInteger(id) || id <= 0) return undefined;
     const rows = await query<CircularRow[]>(
-      "SELECT * FROM circulars WHERE id = ? AND status = 'published' AND FIND_IN_SET('pay-commission', sections)",
+      `SELECT * FROM circulars WHERE id = ? AND ${LISTED} AND FIND_IN_SET('pay-commission', sections)`,
       [id]
     );
     return rows[0] ? mapCircular(rows[0]) : undefined;
@@ -201,7 +208,7 @@ export async function getPinnedCpc8Circular(): Promise<Circular | undefined> {
 export async function getCircularsBySection(section: string): Promise<Circular[]> {
   try {
     const rows = await query<CircularRow[]>(
-      "SELECT * FROM circulars WHERE status = 'published' AND FIND_IN_SET(?, sections) ORDER BY issue_date DESC",
+      `SELECT * FROM circulars WHERE ${LISTED} AND FIND_IN_SET(?, sections) ORDER BY issue_date DESC`,
       [section]
     );
     return rows.map(mapCircular);
@@ -216,7 +223,7 @@ export async function getCircularsBySection(section: string): Promise<Circular[]
 export async function getRelatedCirculars(current: Circular): Promise<Circular[]> {
   try {
     const all = await query<Pick<CircularRow, 'slug' | 'sections'>[]>(
-      "SELECT slug, sections FROM circulars WHERE status = 'published' ORDER BY issue_date DESC, id DESC"
+      `SELECT slug, sections FROM circulars WHERE ${LISTED} ORDER BY issue_date DESC, id DESC`
     );
     const slugs = pickRelatedSlugs(
       all.map((r) => ({ slug: r.slug, sections: (r.sections ?? '').split(',').map((s) => s.trim()).filter(Boolean) })),
@@ -464,7 +471,7 @@ export async function getTopViewedCirculars(limit = 10): Promise<AdminCircular[]
     // directly — mysql2's prepared-statement protocol is finicky about
     // binding LIMIT/OFFSET as a placeholder.
     const rows = await query<CircularRow[]>(
-      `SELECT * FROM circulars WHERE status = 'published' ORDER BY view_count DESC LIMIT ${Number(limit) || 10}`
+      `SELECT * FROM circulars WHERE ${LISTED} ORDER BY view_count DESC LIMIT ${Number(limit) || 10}`
     );
     return rows.map(mapCircular);
   } catch (err) {
@@ -478,7 +485,7 @@ export async function getTopViewedCirculars(limit = 10): Promise<AdminCircular[]
 export async function getRecentCirculars(limit = 3): Promise<AdminCircular[]> {
   try {
     const rows = await query<CircularRow[]>(
-      `SELECT * FROM circulars WHERE status = 'published' ORDER BY COALESCE(posted_at, issue_date) DESC, id DESC LIMIT ${Number(limit) || 3}`
+      `SELECT * FROM circulars WHERE ${LISTED} ORDER BY COALESCE(posted_at, issue_date) DESC, id DESC LIMIT ${Number(limit) || 3}`
     );
     return rows.map(mapCircular);
   } catch (err) {
