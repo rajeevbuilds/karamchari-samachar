@@ -164,20 +164,21 @@ export default function MainNav() {
               <path d="M1 3L5 7L9 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-          {open && (
-            <ul className="absolute right-0 top-full mt-1 min-w-[220px] border border-rule bg-paper shadow-md py-1 z-20">
-              {MORE_NAV.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className={`block px-4 py-2 text-sm whitespace-nowrap ${linkClassName(isActive(pathname, item.href))}`}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          {/* Always in the page, only hidden, so search engines can follow these links. */}
+          <ul
+            className={`${open ? '' : 'hidden '}absolute right-0 top-full mt-1 min-w-[220px] border border-rule bg-paper shadow-md py-1 z-20`}
+          >
+            {MORE_NAV.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className={`block px-4 py-2 text-sm whitespace-nowrap ${linkClassName(isActive(pathname, item.href))}`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </nav>

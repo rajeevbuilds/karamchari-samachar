@@ -97,7 +97,7 @@ export default async function CircularDetailPage({
 
   const editId = isAdmin ? await getCircularIdBySlug(slug) : null;
   const settings = await getAllSettings();
-  const related = await getRelatedCirculars(circular, 5);
+  const related = await getRelatedCirculars(circular);
 
   // Structured data: tells search engines this is a news article, who
   // published it and when, and where it sits in the site.

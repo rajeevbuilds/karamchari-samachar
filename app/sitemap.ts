@@ -30,6 +30,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const toolPaths = Object.values(SECTION_TOOLS).flat().map((t) => t.href);
 
+  // A section with no posts and no tools is an empty page; it joins the sitemap
+  // by itself once it has a post.
+  const sections = SECTION_OPTIONS.filter(
+    (s) => SECTION_TOOLS[s.value]?.length || circulars.some((c) => c.sections.includes(s.value))
+  );
+
   return [
     entry('/', 'hourly', 1, latest),
     entry('/circulars', 'daily', 0.8, latest),
@@ -40,7 +46,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry('/census-2027/checklist', 'monthly', 0.6),
     entry('/census-2027/app-guide', 'monthly', 0.6),
     entry('/census-2027/faq', 'weekly', 0.7),
-    ...SECTION_OPTIONS.map((s) => entry(`/section/${s.value}`, 'daily', 0.8, latest)),
+    ...sections.map((s) => entry(`/section/${s.value}`, 'daily', 0.8, latest)),
     ...toolPaths.map((p) => entry(p, 'monthly', 0.7)),
     // State pages are left out on purpose: they mostly repeat the central circulars, and
     // listing them made Google spend its visits on near-copies. They still work and are

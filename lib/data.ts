@@ -6,6 +6,7 @@
 // the admin panel are allowed to throw; the API routes that call them turn
 // those errors into proper HTTP error responses.
 
+import { pickRelatedSlugs } from './related';
 import type { ResultSetHeader } from 'mysql2/promise';
 import { query } from './db';
 
@@ -210,22 +211,23 @@ export async function getCircularsBySection(section: string): Promise<Circular[]
   }
 }
 
-// "Read more" suggestions under a post: other published posts, those sharing a
-// section with it first (most shared sections, then newest), topped up with the
-// latest posts when too few match. Never throws.
-export async function getRelatedCirculars(current: Circular, limit = 5): Promise<Circular[]> {
+// "Read more" suggestions under a post (see lib/related.ts for how they are
+// chosen). Never throws.
+export async function getRelatedCirculars(current: Circular): Promise<Circular[]> {
   try {
-    const rows = await query<CircularRow[]>(
-      "SELECT * FROM circulars WHERE status = 'published' AND slug <> ? ORDER BY issue_date DESC, id DESC LIMIT 60",
-      [current.slug]
+    const all = await query<Pick<CircularRow, 'slug' | 'sections'>[]>(
+      "SELECT slug, sections FROM circulars WHERE status = 'published' ORDER BY issue_date DESC, id DESC"
     );
-    const mine = new Set(current.sections);
-    return rows
-      .map(mapCircular)
-      .map((c, index) => ({ c, index, shared: c.sections.filter((s) => mine.has(s)).length }))
-      .sort((a, b) => b.shared - a.shared || a.index - b.index)
-      .slice(0, limit)
-      .map((x) => x.c);
+    const slugs = pickRelatedSlugs(
+      all.map((r) => ({ slug: r.slug, sections: (r.sections ?? '').split(',').map((s) => s.trim()).filter(Boolean) })),
+      current.slug
+    );
+    if (slugs.length === 0) return [];
+    const rows = await query<CircularRow[]>(
+      `SELECT * FROM circulars WHERE slug IN (${slugs.map(() => '?').join(', ')})`,
+      slugs
+    );
+    return rows.map(mapCircular).sort((a, b) => slugs.indexOf(a.slug) - slugs.indexOf(b.slug));
   } catch (err) {
     console.error('getRelatedCirculars: database query failed —', describeDbError(err));
     return [];
